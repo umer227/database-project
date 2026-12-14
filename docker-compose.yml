@@ -1,0 +1,39 @@
+# RentalCar - backend (FastAPI) + frontend (React/nginx).
+# Oracle 19c is NOT containerised: it runs on the Windows host and the backend
+# reaches it via host.docker.internal:1521 (Docker Desktop host gateway).
+#
+#   docker compose up -d --build     ->  UI  http://127.0.0.1:8088
+#                                        API http://127.0.0.1:8010/docs
+#   docker compose down
+name: rc
+
+services:
+  rc-backend:
+    build: ./backend
+    image: rc-backend:1.0
+    container_name: rc-backend
+    env_file: .env
+    environment:
+      ORACLE_HOST: host.docker.internal   # overrides 127.0.0.1 from .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8010:8000"
+    networks: [rc-net]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  rc-frontend:
+    build: ./frontend
+    image: rc-frontend:1.0
+    container_name: rc-frontend
+    depends_on: [rc-backend]
+    ports:
+      - "127.0.0.1:8088:80"
+    networks: [rc-net]
+    restart: unless-stopped
+    mem_limit: 64m
+
+networks:
+  rc-net:
+    name: rc-net
