@@ -139,7 +139,9 @@ ORCLPDB` (only if the PDB is MOUNTED), then `run_all.ps1 -CreateUser`, then `doc
 1. **Schema** - open `README.md` on GitHub: the Mermaid ER diagram renders automatically.
    Explain 3NF, the price snapshot in RENTAL, named constraints, the two function-based unique
    indexes (one active rental / one open workshop job per car).
-2. **SQL*Plus** - `sqlplus RENTALCAR/<pwd>@//127.0.0.1:1521/orclpdb`, then
+2. **SQL*Plus** - `powershell -NoProfile -ExecutionPolicy Bypass -File D:\database-project\db\connect.ps1`
+   (logs in as RENTALCAR in ORCLPDB with the password from `.env`; by hand the user name is
+   `RENTALCAR@"//127.0.0.1:1521/orclpdb"`, quotes included), then
    `SELECT * FROM v_branch_revenue;` and `@db/06_demo_plsql.sql` - it calls every procedure,
    shows each business error being raised and the trigger-written audit trail, then rolls back.
 3. **App** - <http://127.0.0.1:8088>, log in as `admin` / `Admin@2026`.
