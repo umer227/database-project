@@ -12,7 +12,8 @@
   `19.3.0.0.0`). Scripts, PL/SQL demo, API smoke test and a browser booking/return were all
   verified there - see "What was verified".
 * Before the PDB could be opened, everything had also been tested on a throwaway Oracle XE
-  21c container (`rc-oracle-test`, 127.0.0.1:1522). It is no longer used by the app.
+  21c container (`rc-oracle-test`, 127.0.0.1:1522). At your request it and its image have
+  since been removed.
 
 ## What was built
 
@@ -35,7 +36,6 @@
 | API / Swagger | <http://127.0.0.1:8010/docs> |
 | Health (shows which DB is used) | <http://127.0.0.1:8010/api/health> |
 | Oracle (your 19c) | `127.0.0.1:1521`, service `orclpdb`, user `RENTALCAR` - password in `.env` (git-ignored) |
-| Test Oracle XE (temporary, not used by the app any more) | `127.0.0.1:1522`, service `XEPDB1`, container `rc-oracle-test` |
 
 Demo logins (passwords are stored only as PBKDF2 hashes in `EMPLOYEE.PASSWORD_HASH`):
 
@@ -115,12 +115,10 @@ ORCLPDB is open and saves its state, so it opens automatically after a reboot. I
 need to set it up on another machine, the order is: `sqlplus / as sysdba @db\00_open_pdb.sql
 ORCLPDB` (only if the PDB is MOUNTED), then `run_all.ps1 -CreateUser`, then `docker compose up -d`.
 
-### 2. Remove the temporary test database when you no longer need it
+### 2. Restart your own containers when you need them
 
-```powershell
-docker rm -f rc-oracle-test
-docker rmi gvenzl/oracle-xe:21-slim      # optional, frees ~3 GB of disk
-```
+`p4-jenkins`, `p4-mlflow` and `p4-fraud` are still stopped (see below):
+`docker start p4-fraud p4-mlflow p4-jenkins`.
 
 ## Changed outside the project folder (and how to undo)
 
@@ -128,8 +126,9 @@ docker rmi gvenzl/oracle-xe:21-slim      # optional, frees ~3 GB of disk
 |---|---|
 | Stopped containers `p4-jenkins`, `p4-mlflow`, `p4-fraud` (RAM was ~0.9 GB free). Nothing deleted. | `docker start p4-fraud p4-mlflow p4-jenkins` |
 | `mlops-jenkins`, minikube `mlops` were already stopped - not touched | - |
-| New containers `rc-backend`, `rc-frontend`, `rc-oracle-test`; network `rc-net` | `docker compose down`; `docker rm -f rc-oracle-test` |
-| New images `rc-backend:1.0`, `rc-frontend:1.0`; pulled `gvenzl/oracle-xe:21-slim`, `python:3.12-slim`, `node:20-alpine`, `nginx:1.27-alpine` | `docker rmi rc-backend:1.0 rc-frontend:1.0 gvenzl/oracle-xe:21-slim node:20-alpine python:3.12-slim nginx:1.27-alpine` |
+| New containers `rc-backend`, `rc-frontend`; network `rc-net` | `docker compose down` |
+| New images `rc-backend:1.0`, `rc-frontend:1.0`; pulled `python:3.12-slim`, `node:20-alpine`, `nginx:1.27-alpine` | `docker rmi rc-backend:1.0 rc-frontend:1.0 node:20-alpine python:3.12-slim nginx:1.27-alpine` |
+| Temporary test DB container `rc-oracle-test` and image `gvenzl/oracle-xe:21-slim` | Already removed at your request (container and image deleted, project files untouched) |
 | Oracle 19c: PDB `ORCLPDB` opened (was MOUNTED) and its open state saved (`ALTER PLUGGABLE DATABASE ORCLPDB OPEN; ... SAVE STATE;`, done with your approval) | `ALTER PLUGGABLE DATABASE ORCLPDB DISCARD STATE;` (and `ALTER PLUGGABLE DATABASE ORCLPDB CLOSE IMMEDIATE;` to close it now) - as SYSDBA in the CDB |
 | Oracle 19c: new user `RENTALCAR` in ORCLPDB with its objects and data (quota 500M on `USERS`). No other user/schema touched. | as SYSDBA: `ALTER SESSION SET CONTAINER=ORCLPDB;` then `DROP USER RENTALCAR CASCADE;` |
 | Oracle 19c: `listener.ora`, firewall | **Not changed** - the containers reach the 127.0.0.1 listener via `host.docker.internal` |
