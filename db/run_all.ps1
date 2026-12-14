@@ -10,7 +10,9 @@
 param(
   [switch]$CreateUser,
   [switch]$Reset,
-  [switch]$SeedOnly
+  [switch]$SeedOnly,
+  [string]$Port,       # optional override of ORACLE_PORT from .env
+  [string]$Service     # optional override of ORACLE_SERVICE from .env
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -21,6 +23,9 @@ $cfg = @{}
 foreach ($line in [IO.File]::ReadAllLines($envFile)) {
   if ($line -match '^\s*([A-Z_]+)\s*=\s*(.*)\s*$') { $cfg[$Matches[1]] = $Matches[2] }
 }
+
+if ($Port) { $cfg.ORACLE_PORT = $Port }
+if ($Service) { $cfg.ORACLE_SERVICE = $Service }
 
 $oh = $env:ORACLE_HOME
 if (-not $oh) { $oh = 'D:\DataBaseSoftware\oracle19cEnterprise\oracle19cEnterprise' }
@@ -34,10 +39,17 @@ function Invoke-SqlScript([string]$conn, [string]$script, [string[]]$scriptArgs 
   Write-Host "`n=== $script ===" -ForegroundColor Cyan
   Push-Location $root
   try {
-    # stdin is closed ($null) so SQL*Plus exits after the script
-    $null | & $sqlplus -S -L $conn "@$script" @scriptArgs
+    # small wrapper (UTF-8 without BOM) runs the script and then EXIT, so SQL*Plus never waits
+    # for keyboard input; arguments are passed through as &1 &2 ... (not written to disk)
+    $wrapper = Join-Path $env:TEMP "rc_run_$PID.sql"
+    $argRefs = (1..$scriptArgs.Count | Where-Object { $scriptArgs.Count -gt 0 } | ForEach-Object { "&$_" }) -join ' '
+    [IO.File]::WriteAllText($wrapper, "SET VERIFY OFF`n@`"$script`" $argRefs`nEXIT`n", (New-Object System.Text.UTF8Encoding $false))
+    & $sqlplus -S -L $conn "@$wrapper" @scriptArgs
     if ($LASTEXITCODE -ne 0) { throw "$script failed with exit code $LASTEXITCODE" }
-  } finally { Pop-Location }
+  } finally {
+    if ($wrapper -and (Test-Path $wrapper)) { Remove-Item $wrapper -Force }
+    Pop-Location
+  }
 }
 
 if ($CreateUser) {

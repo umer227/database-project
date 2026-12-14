@@ -237,6 +237,7 @@ prints the audit trail and then **rolls everything back** - handy for a live dem
 
 | Script | Run as | Content |
 |---|---|---|
+| `db/00_open_pdb.sql` | SYSDBA (CDB root) | only if the PDB is MOUNTED: opens it and saves the open state |
 | `db/01_create_user.sql` | SYSDBA (CDB root) | creates user `RENTALCAR` in the PDB with only CREATE SESSION/TABLE/VIEW/SEQUENCE/PROCEDURE/TRIGGER + quota |
 | `db/00_reset_schema.sql` | RENTALCAR | drops all project objects (safe on an empty schema) |
 | `db/02_tables.sql` | RENTALCAR | sequences, tables, constraints, indexes |
@@ -251,6 +252,7 @@ All in one go (reads the connection settings from `.env`):
 copy .env.example .env      # then edit ORACLE_PASSWORD / JWT_SECRET
 powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1 -CreateUser   # first time
 powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1 -Reset        # rebuild + reseed later
+# optional: -Port 1522 -Service XEPDB1 to target another database than the one in .env
 ```
 
 Or manually in SQL*Plus:
