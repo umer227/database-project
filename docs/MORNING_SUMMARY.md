@@ -5,14 +5,14 @@
 * The full project is built, committed and pushed to `main` of
   <https://github.com/umer227/database-project>: Oracle SQL/PL-SQL scripts, FastAPI
   backend, React frontend, Docker Compose, README with ER diagram, Postman collection.
-* **One thing was blocked:** your pluggable database **ORCLPDB was MOUNTED (closed)**.
-  Opening it was refused by Claude Code's permission check, so the `RENTALCAR` schema
-  is **not yet created in your Oracle 19c**. See "Left for me" - it is one approval or
-  four commands.
-* So that nothing was left unverified, every script, every API endpoint and the UI
-  flow were tested for real against a **throwaway Oracle XE 21c container**
-  (`rc-oracle-test`, 127.0.0.1:1522). The app you can open right now runs against
-  that test database.
+* Your pluggable database **ORCLPDB was MOUNTED (closed)**. After your approval it was
+  opened with `db/00_open_pdb.sql` (open + `SAVE STATE`), and the `RENTALCAR` schema was
+  created in it with `run_all.ps1 -CreateUser`.
+* **The app now runs on your Oracle 19c** (`/api/health` reports `ORCLPDB`, `RENTALCAR`,
+  `19.3.0.0.0`). Scripts, PL/SQL demo, API smoke test and a browser booking/return were all
+  verified there - see "What was verified".
+* Before the PDB could be opened, everything had also been tested on a throwaway Oracle XE
+  21c container (`rc-oracle-test`, 127.0.0.1:1522). It is no longer used by the app.
 
 ## What was built
 
@@ -35,7 +35,7 @@
 | API / Swagger | <http://127.0.0.1:8010/docs> |
 | Health (shows which DB is used) | <http://127.0.0.1:8010/api/health> |
 | Oracle (your 19c) | `127.0.0.1:1521`, service `orclpdb`, user `RENTALCAR` - password in `.env` (git-ignored) |
-| Test Oracle XE (temporary) | `127.0.0.1:1522`, service `XEPDB1`, container `rc-oracle-test` |
+| Test Oracle XE (temporary, not used by the app any more) | `127.0.0.1:1522`, service `XEPDB1`, container `rc-oracle-test` |
 
 Demo logins (passwords are stored only as PBKDF2 hashes in `EMPLOYEE.PASSWORD_HASH`):
 
@@ -55,7 +55,40 @@ docker compose down           # stop and remove the two app containers
 
 ## What was verified (for real)
 
-On the test Oracle XE 21c container (19c-compatible SQL only):
+### On your Oracle 19c (ORCLPDB, 19.3.0.0.0)
+
+1. `db/00_open_pdb.sql ORCLPDB` as SYSDBA: PDB now `READ WRITE`, saved state `OPEN`.
+   Existing users `HR`, `PDBADMIN`, `UMER` were not touched.
+2. `run_all.ps1 -CreateUser`, then `run_all.ps1 -Reset`: exit code 0 both times, 0 compilation
+   errors, **99 objects, all VALID** (9 tables, 7 views, 8 functions, 6 procedures, 14 triggers,
+   44 indexes, 11 sequences). Seed counts: 33 cars, 40 customers, 66 rentals, 101 payments,
+   20 maintenance jobs, 249 audit rows.
+   *Found and fixed on 19c:* the identity re-alignment at the end of the seed left 8 views and
+   procedures INVALID (Oracle recompiles them on first use, but the schema should finish clean).
+   `05_seed.sql` now ends with `DBMS_UTILITY.COMPILE_SCHEMA`.
+3. `06_demo_plsql.sql`: all 11 checks `OK` (double booking ORA-20001, late fee 24,000,
+   overpayment ORA-20041, delete blocked ORA-20070, CHECK/UNIQUE violations, audit trail), rolled back.
+4. `docker compose up -d --force-recreate rc-backend` (no test override): healthy; `/api/health`
+   via 8010 and via the nginx frontend on 8088 shows `ORCLPDB` / `RENTALCAR` / `19.3.0.0.0`.
+5. `tests/api_smoke_test.py http://127.0.0.1:8010`: **ALL CHECKS PASSED (46/46)**.
+6. Browser: logged in as `admin` / `Admin@2026`; booked Suzuki Wagon R ICT-AB-216 for Zainab
+   Abbasi (**RC-2026-001002**, 14-17 Dec, Rs 15,000) and handed it over; returned the overdue
+   **RC-2026-000050** (2 days late: base 9,900 + late fee 16,000 = 25,900, balance 20,900).
+   No console errors. Checked in SQL*Plus on ORCLPDB:
+
+   ```text
+   BOOKING_REF     STATUS    RET        END_MILEAGE BASE  LATE   TOTAL  PLATE_NO   CAR_STATUS  MILEAGE
+   RC-2026-000050  RETURNED  14-DEC-26  55640       9900  16000  25900  LEA-1607   AVAILABLE   55640
+   RC-2026-001002  ACTIVE                           15000 0      15000  ICT-AB-216 RENTED      104081
+   audit_log: admin INSERT Booking RC-2026-001002 ... BOOKED; admin UPDATE ... BOOKED -> ACTIVE;
+              admin UPDATE Booking RC-2026-000050 status ACTIVE -> RETURNED total 9900 -> 25900
+   ```
+
+The 19c data therefore contains these test rows plus the smoke test's (one customer "Smoke
+Tester", one rental, payments, one maintenance job). For a clean seed before the demo:
+`powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1 -Reset`.
+
+### Earlier, on the test Oracle XE 21c container (19c-compatible SQL only)
 
 1. `01_create_user.sql` as SYSDBA, then `00`-`05` as RENTALCAR - all exit code 0; re-run after the
    reset script also clean (scripts are re-runnable). 0 compilation errors.
@@ -74,39 +107,13 @@ On the test Oracle XE 21c container (19c-compatible SQL only):
    returned an overdue rental (2 days late -> late fee Rs 16,000) and collected the balance - all
    changes visible in Oracle.
 
-**Not yet verified on your Oracle 19c** - blocked by the closed PDB, see below.
-
 ## Left for me
 
-### 1. Open ORCLPDB and create the schema (needed once)
+### 1. Nothing is blocked any more
 
-Your PDB `ORCLPDB` was in MOUNTED state. When this session ends, Claude Code shows you the
-blocked command and asks whether to run it; if you approve, Claude continues and finishes the
-remaining steps by itself. Or run it yourself in PowerShell:
-
-```powershell
-cd D:\database-project
-$env:ORACLE_SID = 'orcl'
-& 'D:\DataBaseSoftware\oracle19cEnterprise\oracle19cEnterprise\bin\sqlplus.exe' -S / as sysdba '@db\00_open_pdb.sql' ORCLPDB
-```
-
-(`SAVE STATE` makes the PDB open automatically after a reboot; undo with
-`ALTER PLUGGABLE DATABASE ORCLPDB DISCARD STATE;`.)
-
-Then create the user, tables, views, PL/SQL and data (reads `.env`):
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1 -CreateUser
-```
-
-Then point the app at your 19c and test:
-
-```powershell
-docker compose up -d --force-recreate rc-backend
-python tests\api_smoke_test.py http://127.0.0.1:8010
-```
-
-`http://127.0.0.1:8010/api/health` must then show `"container":"ORCLPDB"` and version 19.x.
+ORCLPDB is open and saves its state, so it opens automatically after a reboot. If you ever
+need to set it up on another machine, the order is: `sqlplus / as sysdba @db\00_open_pdb.sql
+ORCLPDB` (only if the PDB is MOUNTED), then `run_all.ps1 -CreateUser`, then `docker compose up -d`.
 
 ### 2. Remove the temporary test database when you no longer need it
 
@@ -123,7 +130,9 @@ docker rmi gvenzl/oracle-xe:21-slim      # optional, frees ~3 GB of disk
 | `mlops-jenkins`, minikube `mlops` were already stopped - not touched | - |
 | New containers `rc-backend`, `rc-frontend`, `rc-oracle-test`; network `rc-net` | `docker compose down`; `docker rm -f rc-oracle-test` |
 | New images `rc-backend:1.0`, `rc-frontend:1.0`; pulled `gvenzl/oracle-xe:21-slim`, `python:3.12-slim`, `node:20-alpine`, `nginx:1.27-alpine` | `docker rmi rc-backend:1.0 rc-frontend:1.0 gvenzl/oracle-xe:21-slim node:20-alpine python:3.12-slim nginx:1.27-alpine` |
-| Oracle 19c | **Nothing changed** (PDB still MOUNTED, no user created, listener.ora untouched, no firewall change) |
+| Oracle 19c: PDB `ORCLPDB` opened (was MOUNTED) and its open state saved (`ALTER PLUGGABLE DATABASE ORCLPDB OPEN; ... SAVE STATE;`, done with your approval) | `ALTER PLUGGABLE DATABASE ORCLPDB DISCARD STATE;` (and `ALTER PLUGGABLE DATABASE ORCLPDB CLOSE IMMEDIATE;` to close it now) - as SYSDBA in the CDB |
+| Oracle 19c: new user `RENTALCAR` in ORCLPDB with its objects and data (quota 500M on `USERS`). No other user/schema touched. | as SYSDBA: `ALTER SESSION SET CONTAINER=ORCLPDB;` then `DROP USER RENTALCAR CASCADE;` |
+| Oracle 19c: `listener.ora`, firewall | **Not changed** - the containers reach the 127.0.0.1 listener via `host.docker.internal` |
 | Python venv | only inside the project: `backend\.venv` (git-ignored) |
 
 ## Demo walkthrough for the teacher (10 minutes)
