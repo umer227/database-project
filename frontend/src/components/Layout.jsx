@@ -35,10 +35,11 @@ export default function Layout() {
       <aside className={`sidebar ${open ? 'open' : ''}`}>
         <div className="brand">
           <CarFront size={26} />
-          <div>
+          <div className="brand-text">
             <strong>RentalCar</strong>
             <small>Oracle 19c edition</small>
           </div>
+          <ThemeToggle className="theme-pill" />
         </div>
         <nav onClick={() => setOpen(false)}>
           {NAV.map(({ to, label, icon: Icon, end }) => (

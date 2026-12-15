@@ -17,8 +17,8 @@
 
 ## Dark mode (15 Dec 2026)
 
-* **Dark mode / Light mode** button at the bottom of the sidebar (moon/sun icon in the mobile top bar and on the
-  login page). The choice is remembered; with no choice the computer's own light/dark setting is used.
+* **Dark mode / Light mode** button at the top of the sidebar next to "RentalCar" (also next to Log out, in the
+  mobile top bar and on the login page). `index.html` is sent with `Cache-Control: no-cache`, so a new build shows on reload. The choice is remembered; with no choice the computer's own light/dark setting is used.
 * Every colour is a CSS variable (`frontend/src/styles.css`), so all pages, tables, badges, forms, modals and
   charts switch together. The invoice stays white like paper, so it prints the same in both modes.
 
