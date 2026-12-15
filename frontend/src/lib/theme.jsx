@@ -26,10 +26,10 @@ export function ThemeProvider({ children }) {
 
 export const useTheme = () => useContext(ThemeContext)
 
-// Chart series colours: the dark set is lighter so bars and lines stay bright on the dark cards.
+// Chart series colours: the dark set uses the ember (orange) accent and brighter tones for the black cards.
 const CHART = {
   light: { primary: '#4f46e5', soft: '#c7d2fe', green: '#16a34a', blue: '#2563eb', amber: '#d97706', red: '#dc2626', violet: '#7c3aed', gray: '#64748b' },
-  dark: { primary: '#818cf8', soft: '#5f67c4', green: '#4ade80', blue: '#60a5fa', amber: '#fbbf24', red: '#f87171', violet: '#a78bfa', gray: '#94a3b8' },
+  dark: { primary: '#f97316', soft: '#a8552c', green: '#4ade80', blue: '#60a5fa', amber: '#fbbf24', red: '#ef4444', violet: '#a78bfa', gray: '#a1a1aa' },
 }
 export const useChartColors = () => CHART[useTheme().theme]
 

@@ -21,6 +21,8 @@
   mobile top bar and on the login page). `index.html` is sent with `Cache-Control: no-cache`, so a new build shows on reload. The choice is remembered; with no choice the computer's own light/dark setting is used.
 * Every colour is a CSS variable (`frontend/src/styles.css`), so all pages, tables, badges, forms, modals and
   charts switch together. The invoice stays white like paper, so it prints the same in both modes.
+* Dark mode colours: black and graphite surfaces with a red-orange (ember) accent - gradient buttons and active
+  menu item, orange charts, warm red/orange login background. Light mode keeps the indigo look.
 
 ## Update v3 (15 Dec 2026): AI rate prediction
 
