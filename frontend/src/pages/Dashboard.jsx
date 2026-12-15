@@ -6,13 +6,14 @@ import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { useApi } from '../lib/hooks'
+import { useChartColors } from '../lib/theme'
 import { date, money, num } from '../lib/format'
 import { Badge, ErrorBox, Loading, PageHeader, StatCard, Table } from '../components/ui'
 
-const STATUS_COLORS = { Available: '#16a34a', Rented: '#2563eb', Maintenance: '#d97706' }
-
 export default function Dashboard() {
   const { data, loading, error, reload } = useApi('/api/dashboard')
+  const c = useChartColors()
+  const STATUS_COLORS = { Available: c.green, Rented: c.blue, Maintenance: c.amber }
   if (loading && !data) return <Loading />
   if (error) return <ErrorBox error={error} onRetry={reload} />
   const s = data.stats
@@ -51,7 +52,7 @@ export default function Dashboard() {
                 <XAxis dataKey="month_label" fontSize={12} />
                 <YAxis fontSize={12} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
                 <Tooltip formatter={(v) => money(v)} />
-                <Bar dataKey="net_amount" name="Revenue" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="net_amount" name="Revenue" fill={c.primary} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -126,8 +127,8 @@ export default function Dashboard() {
               <YAxis allowDecimals={false} fontSize={12} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="available" stackId="a" name="Available" fill="#16a34a" />
-              <Bar dataKey="rented" stackId="a" name="Rented" fill="#2563eb" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="available" stackId="a" name="Available" fill={c.green} />
+              <Bar dataKey="rented" stackId="a" name="Rented" fill={c.blue} radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useApi } from '../lib/hooks'
+import { useChartColors } from '../lib/theme'
 import { date, dateTime, money, num } from '../lib/format'
 import { Badge, ErrorBox, Loading, PageHeader, Table, Tabs } from '../components/ui'
 
@@ -18,6 +19,7 @@ function Section({ title, subtitle, path, params, children }) {
 
 export default function Reports() {
   const [tab, setTab] = useState('revenue')
+  const c = useChartColors()
   return (
     <>
       <PageHeader title="Reports" subtitle="Every report is a query on an Oracle view (V_BRANCH_REVENUE, V_MONTHLY_REVENUE, V_CAR_UTILIZATION ...)" />
@@ -38,9 +40,9 @@ export default function Reports() {
                       <YAxis fontSize={12} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
                       <Tooltip formatter={(v) => money(v)} />
                       <Legend />
-                      <Line type="monotone" dataKey="gross_amount" name="Gross" stroke="#4f46e5" strokeWidth={2} />
-                      <Line type="monotone" dataKey="net_amount" name="Net" stroke="#16a34a" strokeWidth={2} />
-                      <Line type="monotone" dataKey="refunds" name="Refunds" stroke="#dc2626" strokeWidth={2} />
+                      <Line type="monotone" dataKey="gross_amount" name="Gross" stroke={c.primary} strokeWidth={2} />
+                      <Line type="monotone" dataKey="net_amount" name="Net" stroke={c.green} strokeWidth={2} />
+                      <Line type="monotone" dataKey="refunds" name="Refunds" stroke={c.red} strokeWidth={2} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -64,8 +66,8 @@ export default function Reports() {
                       <YAxis fontSize={12} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
                       <Tooltip formatter={(v) => money(v)} />
                       <Legend />
-                      <Bar dataKey="billed_amount" name="Billed" fill="#4f46e5" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="collected_amount" name="Collected" fill="#16a34a" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="billed_amount" name="Billed" fill={c.primary} radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="collected_amount" name="Collected" fill={c.green} radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

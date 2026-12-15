@@ -3,15 +3,16 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Toolti
 import { BrainCircuit, CalendarRange, Moon, RotateCcw, Sparkles, TrendingUp } from 'lucide-react'
 import { api } from '../lib/api'
 import { useApi } from '../lib/hooks'
+import { useChartColors } from '../lib/theme'
 import { date, isoToday, money } from '../lib/format'
 import { ErrorBox, Loading, PageHeader, StatCard } from '../components/ui'
 
 const EVENTS = [
-  { key: 'weekday', label: 'Weekday', color: '#64748b', badge: 'gray' },
-  { key: 'weekend', label: 'Weekend', color: '#2563eb', badge: 'blue' },
-  { key: 'holiday', label: 'Public holiday', color: '#d97706', badge: 'amber' },
-  { key: 'eid_rush', label: 'Before Eid (rush)', color: '#7c3aed', badge: 'violet' },
-  { key: 'eid', label: 'Eid', color: '#16a34a', badge: 'green' },
+  { key: 'weekday', label: 'Weekday', color: 'gray', badge: 'gray' },
+  { key: 'weekend', label: 'Weekend', color: 'blue', badge: 'blue' },
+  { key: 'holiday', label: 'Public holiday', color: 'amber', badge: 'amber' },
+  { key: 'eid_rush', label: 'Before Eid (rush)', color: 'violet', badge: 'violet' },
+  { key: 'eid', label: 'Eid', color: 'green', badge: 'green' },
 ]
 const EV = Object.fromEntries(EVENTS.map((e) => [e.key, e]))
 const ADJ_KEY = 'rc.pricing.adjustments'
@@ -26,6 +27,7 @@ const plusDays = (iso, n) => { // local calendar arithmetic (toISOString would s
 
 export default function RatePrediction() {
   const info = useApi('/api/pricing/info')
+  const c = useChartColors()
   const cars = useApi('/api/cars', { sort: 'rate' })
   const [form, setForm] = useState({ car_id: '', start_date: isoToday(1), end_date: isoToday(4), customer_type: 'Personal', channel: 'Website' })
   const [adj, setAdj] = useState(() => { try { return JSON.parse(localStorage.getItem(ADJ_KEY)) } catch { return null } })
@@ -108,7 +110,7 @@ export default function RatePrediction() {
           <p className="muted small">Business rule for the Pakistani market, <strong>not learned by the model</strong> (the public data has no Eid prices). Set 0 to see the pure AI rate.</p>
           <div className="adj-grid">
             {EVENTS.map((e) => (
-              <label key={e.key} className="field"><span><i className="dot" style={{ background: e.color }} /> {e.label}</span>
+              <label key={e.key} className="field"><span><i className="dot" style={{ background: c[e.color] }} /> {e.label}</span>
                 <div className="input-suffix">
                   <input type="number" min={-50} max={200} value={adjustments[e.key] ?? 0}
                          onChange={(ev) => setAdj({ ...adjustments, [e.key]: Number(ev.target.value) })} /><span>%</span>
@@ -140,9 +142,9 @@ export default function RatePrediction() {
                 <YAxis fontSize={12} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
                 <Tooltip formatter={(v) => money(v)} />
                 <Legend />
-                <Bar dataKey="ai_rate" name="AI prediction" fill="#c7d2fe" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="final_rate" name="Final rate" fill="#4f46e5" radius={[6, 6, 0, 0]}>
-                  {result.days.map((d) => <Cell key={d.date} fill={EV[d.event].color} />)}
+                <Bar dataKey="ai_rate" name="AI prediction" fill={c.soft} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="final_rate" name="Final rate" fill={c.primary} radius={[6, 6, 0, 0]}>
+                  {result.days.map((d) => <Cell key={d.date} fill={c[EV[d.event].color]} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>

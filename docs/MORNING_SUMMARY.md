@@ -15,6 +15,13 @@
   21c container (`rc-oracle-test`, 127.0.0.1:1522). At your request it and its image have
   since been removed.
 
+## Dark mode (15 Dec 2026)
+
+* **Dark mode / Light mode** button at the bottom of the sidebar (moon/sun icon in the mobile top bar and on the
+  login page). The choice is remembered; with no choice the computer's own light/dark setting is used.
+* Every colour is a CSS variable (`frontend/src/styles.css`), so all pages, tables, badges, forms, modals and
+  charts switch together. The invoice stays white like paper, so it prints the same in both modes.
+
 ## Update v3 (15 Dec 2026): AI rate prediction
 
 * New page **AI rate prediction**: pick a car and dates (or click an upcoming Eid/holiday) and get the rate of

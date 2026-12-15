@@ -5,6 +5,7 @@ import {
   LogOut, Menu, RotateCcw, Sparkles, Users, UserCog, Wrench,
 } from 'lucide-react'
 import { session } from '../lib/api'
+import { ThemeToggle } from '../lib/theme'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -54,7 +55,10 @@ export default function Layout() {
               <div className="user-role">{user?.job_role || user?.role} - {user?.branch_name}</div>
             </div>
           </div>
-          <button className="btn btn-ghost logout" onClick={logout}><LogOut size={16} /> Log out</button>
+          <div className="sidebar-actions">
+            <ThemeToggle className="btn btn-ghost side-btn" />
+            <button className="btn btn-ghost side-btn" onClick={logout}><LogOut size={16} /> Log out</button>
+          </div>
         </div>
       </aside>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
@@ -62,6 +66,7 @@ export default function Layout() {
         <header className="topbar">
           <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
           <span className="topbar-title">Car Rental Management</span>
+          <ThemeToggle className="icon-btn topbar-theme" iconOnly />
         </header>
         <main className="content">
           <Outlet />

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { CarFront, Lock, User } from 'lucide-react'
 import { api, session } from '../lib/api'
 import { ErrorBox } from '../components/ui'
+import { ThemeToggle } from '../lib/theme'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -28,6 +29,7 @@ export default function Login() {
 
   return (
     <div className="login-page">
+      <ThemeToggle className="icon-btn login-theme" iconOnly />
       <form className="login-card" onSubmit={submit}>
         <div className="login-brand">
           <CarFront size={36} />
