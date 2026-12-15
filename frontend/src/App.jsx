@@ -13,6 +13,7 @@ import Maintenance from './pages/Maintenance'
 import Reports from './pages/Reports'
 import Branches from './pages/Branches'
 import Employees from './pages/Employees'
+import Invoice from './pages/Invoice'
 
 function RequireAuth({ children }) {
   const location = useLocation()
@@ -24,6 +25,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/invoice/:rentalId" element={<RequireAuth><Invoice /></RequireAuth>} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route index element={<Dashboard />} />
         <Route path="cars" element={<Cars />} />

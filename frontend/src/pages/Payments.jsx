@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { FileText, Plus, Search } from 'lucide-react'
 import { useApi, useDebounced } from '../lib/hooks'
 import { dateTime, money } from '../lib/format'
 import { Badge, ErrorBox, Loading, PageHeader, StatCard, Table, useToast } from '../components/ui'
-import { PaymentModal } from '../components/RentalModals'
+import { InvoiceLink, METHODS, PaymentModal, methodLabel } from '../components/RentalModals'
 import { Wallet } from 'lucide-react'
 
 export default function Payments() {
   const toast = useToast()
+  const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [method, setMethod] = useState('')
   const [type, setType] = useState('')
@@ -41,7 +43,7 @@ export default function Payments() {
         </div>
         <select value={method} onChange={(e) => setMethod(e.target.value)}>
           <option value="">All methods</option>
-          {['CASH', 'CARD', 'BANK_TRANSFER', 'ONLINE'].map((m) => <option key={m} value={m}>{m.replace('_', ' ').toLowerCase()}</option>)}
+          {METHODS.map((m) => <option key={m} value={m}>{methodLabel(m)}</option>)}
         </select>
         <select value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">All types</option>
@@ -60,14 +62,19 @@ export default function Payments() {
             { key: 'customer_name', label: 'Customer' },
             { key: 'branch_name', label: 'Branch' },
             { key: 'payment_type', label: 'Type', render: (p) => <Badge value={p.payment_type} /> },
-            { key: 'method', label: 'Method', render: (p) => p.method.replace('_', ' ').toLowerCase() },
+            { key: 'method', label: 'Method', render: (p) => methodLabel(p.method) },
             { key: 'received_by_name', label: 'Received by' },
             { key: 'amount', label: 'Amount', align: 'right', render: (p) => <span className={p.payment_type === 'REFUND' ? 'text-red' : ''}>{p.payment_type === 'REFUND' ? '-' : ''}{money(p.amount)}</span> },
+            { key: 'inv', label: '', align: 'right', render: (p) => (
+              <InvoiceLink rentalId={p.rental_id} paymentId={p.payment_id} className="icon-btn" title={`Invoice for ${p.receipt_no}`}><FileText size={16} /></InvoiceLink>) },
           ]} />
         </section>
       )}
       {adding && <PaymentModal rentals={payable} onClose={() => setAdding(false)}
-                               onDone={(res) => { toast(`Payment ${res.receipt_no} recorded. Balance ${money(res.balance_due)}`); list.reload(); open.reload() }} />}
+                               onDone={(res) => {
+                                 toast(`Payment ${res.receipt_no} recorded. Balance ${money(res.balance_due)}`)
+                                 navigate(`/invoice/${res.rental_id}?payment=${res.payment_id}`) // invoice right after the payment
+                               }} />}
     </>
   )
 }

@@ -208,7 +208,7 @@ CREATE TABLE payment (
   CONSTRAINT fk_payment_rental   FOREIGN KEY (rental_id)   REFERENCES rental (rental_id),
   CONSTRAINT fk_payment_employee FOREIGN KEY (received_by) REFERENCES employee (employee_id),
   CONSTRAINT ck_payment_amount   CHECK (amount > 0),
-  CONSTRAINT ck_payment_method   CHECK (method IN ('CASH','CARD','BANK_TRANSFER','ONLINE')),
+  CONSTRAINT ck_payment_method   CHECK (method IN ('CASH','DEBIT_CARD','CREDIT_CARD','BANK_TRANSFER','ONLINE')),
   CONSTRAINT ck_payment_type     CHECK (payment_type IN ('DEPOSIT','RENTAL','LATE_FEE','DAMAGE','REFUND'))
 );
 CREATE INDEX ix_payment_rental   ON payment (rental_id);

@@ -15,18 +15,30 @@
   21c container (`rc-oracle-test`, 127.0.0.1:1522). At your request it and its image have
   since been removed.
 
+## Update v2 (15 Dec 2026)
+
+* **Several cars per customer:** New booking lets you tick up to 5 cars for one customer and the same
+  dates; they are booked in one Oracle transaction (`POST /api/rentals/multi`).
+* **Invoices:** view `V_INVOICE` + printable invoice page (Print / Save as PDF), opened right after a
+  payment and reachable from Bookings, Payments and the booking details.
+* **Debit card / credit card** payment methods (`CK_PAYMENT_METHOD`); old `CARD` rows became `DEBIT_CARD`.
+* New booking and Return car pages use the full screen width; empty placeholders removed.
+* Applied to your 19c with `run_all.ps1 -Upgrade` (`db/07_upgrade_v2.sql`, data kept, 100/100 objects
+  VALID). Smoke test 60/60; in the browser booked 2 cars for Haris Aslam (RC-2026-001008/001009),
+  paid by debit and credit card, printed both invoices, checked the rows in SQL*Plus.
+
 ## What was built
 
 | Area | Content |
 |---|---|
-| Oracle schema `RENTALCAR` | 9 tables (BRANCH, CAR_CATEGORY, CAR, CUSTOMER, EMPLOYEE, RENTAL, PAYMENT, MAINTENANCE, AUDIT_LOG), 9 PK, 12 FK, 12 UNIQUE, 39 CHECK constraints, 2 business sequences + identity PKs, 44 indexes (incl. 2 function-based unique indexes), 7 views, 8 functions, 6 procedures, 14 triggers |
+| Oracle schema `RENTALCAR` | 9 tables (BRANCH, CAR_CATEGORY, CAR, CUSTOMER, EMPLOYEE, RENTAL, PAYMENT, MAINTENANCE, AUDIT_LOG), 9 PK, 12 FK, 12 UNIQUE, 39 CHECK constraints, 2 business sequences + identity PKs, 44 indexes (incl. 2 function-based unique indexes), 8 views (incl. V_INVOICE), 8 functions, 6 procedures, 14 triggers |
 | Sample data | 5 branches, 6 categories, 33 cars, 40 customers, 15 employees, 66 rentals (47 returned, 7 active of which 2 overdue, 8 future bookings, 4 cancelled), 101 payments, 20 maintenance jobs, ~250 audit rows - dates relative to the day the seed runs |
 | SQL scripts | `db/00_reset_schema.sql`, `01_create_user.sql`, `02_tables.sql`, `03_views.sql`, `04_plsql.sql`, `05_seed.sql`, `06_demo_plsql.sql`, `run_all.ps1` |
 | Backend | FastAPI + python-oracledb thin mode, ~45 endpoints, JWT login, PBKDF2 hashes, Oracle errors -> friendly messages |
 | Frontend | React: login, dashboard (KPIs + charts), cars (search/filter/CRUD), customers, booking wizard, bookings list, return car (live bill preview), payments, maintenance, reports, branches & categories, employees |
 | Docker | `docker-compose.yml`, project `rc`: containers `rc-backend`, `rc-frontend`, network `rc-net`, images `rc-backend:1.0`, `rc-frontend:1.0` |
 | Docs | `README.md`, `docs/DECISIONS.md`, `docs/RentalCar.postman_collection.json`, this file |
-| Tests | `tests/api_smoke_test.py` (46 checks incl. error cases) |
+| Tests | `tests/api_smoke_test.py` (60 checks incl. error cases) |
 
 ## URLs, ports, logins
 

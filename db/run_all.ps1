@@ -5,12 +5,14 @@
   Usage (from the repo root):
     powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1 -CreateUser   # 01 as SYSDBA, then 02-05
     powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1 -Reset        # drop objects, then 02-05
+    powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1 -Upgrade      # 07: upgrade in place, keeps data
     powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1               # 02-05 on an empty schema
 #>
 param(
   [switch]$CreateUser,
   [switch]$Reset,
   [switch]$SeedOnly,
+  [switch]$Upgrade,    # only db/07_upgrade_v2.sql (existing schema, keeps all data)
   [string]$Port,       # optional override of ORACLE_PORT from .env
   [string]$Service     # optional override of ORACLE_SERVICE from .env
 )
@@ -55,6 +57,11 @@ function Invoke-SqlScript([string]$conn, [string]$script, [string[]]$scriptArgs 
 if ($CreateUser) {
   $env:ORACLE_SID = 'orcl'
   Invoke-SqlScript '/ as sysdba' 'db/01_create_user.sql' @($cfg.ORACLE_PDB, $cfg.ORACLE_USER, $cfg.ORACLE_PASSWORD)
+}
+if ($Upgrade) {
+  Invoke-SqlScript $appConn 'db/07_upgrade_v2.sql'
+  Write-Host "`nUpgrade completed successfully." -ForegroundColor Green
+  return
 }
 if ($Reset) { Invoke-SqlScript $appConn 'db/00_reset_schema.sql' }
 if (-not $SeedOnly) {

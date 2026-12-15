@@ -7,7 +7,7 @@ Usage:
 It logs in, reads every list/report endpoint, then runs a full business flow
 (new customer -> booking -> pickup -> late-fee quote -> return -> payment ->
 maintenance job) and checks the friendly error messages for typical mistakes.
-It WRITES real rows (one test customer, one rental, payments, one maintenance job).
+It WRITES real rows (one test customer, one rental, payments, one maintenance job, two cancelled future bookings).
 """
 from __future__ import annotations
 
@@ -45,6 +45,13 @@ def call(method, path, body=None, expect=(200, 201, 204)):
     size = f"{len(data)} rows" if isinstance(data, list) else ""
     print(f"{'OK  ' if ok else 'FAIL'} {status} {method:6} {path} {size} {detail}")
     return data
+
+
+def check(cond, text):
+    global FAILS
+    if not cond:
+        FAILS += 1
+    print(f"{'OK  ' if cond else 'FAIL'}     {text}")
 
 
 def main():
@@ -95,9 +102,34 @@ def main():
     ret = call("POST", f"/api/rentals/{rid}/return", {"return_date": str(today), "end_mileage": (rental["start_mileage"] or 0) + 180,
                                                      "damage_fee": 2000, "notes": "smoke return"})
     print(f"     returned: total {ret['total_amount']} balance {ret['balance_due']}")
-    call("POST", "/api/payments", {"rental_id": rid, "amount": ret["balance_due"] + 500, "method": "CARD", "payment_type": "RENTAL"}, expect=400)
-    pay = call("POST", "/api/payments", {"rental_id": rid, "amount": ret["balance_due"], "method": "CARD", "payment_type": "RENTAL"}, expect=201)
+    call("POST", "/api/payments", {"rental_id": rid, "amount": ret["balance_due"] + 500, "method": "DEBIT_CARD", "payment_type": "RENTAL"}, expect=400)
+    call("POST", "/api/payments", {"rental_id": rid, "amount": 100, "method": "CARD", "payment_type": "RENTAL"}, expect=422)  # old method name
+    pay = call("POST", "/api/payments", {"rental_id": rid, "amount": ret["balance_due"], "method": "CREDIT_CARD", "payment_type": "RENTAL"}, expect=201)
     print(f"     payment {pay['receipt_no']} balance now {pay['balance_due']}")
+
+    # invoice (Oracle view V_INVOICE + payments)
+    inv = call("GET", f"/api/rentals/{rid}/invoice")
+    check(inv["invoice_no"].startswith("INV-") and float(inv["balance_due"]) == 0 and len(inv["payments"]) == 2
+          and {p["method"] for p in inv["payments"]} == {"CASH", "CREDIT_CARD"},
+          f"invoice {inv['invoice_no']}: total {inv['total_amount']} paid {inv['amount_paid']} balance {inv['balance_due']}")
+    call("GET", "/api/rentals/999999/invoice", expect=404)
+
+    # one customer, two cars at the same time (one transaction)
+    d1, d2 = str(today + dt.timedelta(days=20)), str(today + dt.timedelta(days=22))
+    free = call("GET", f"/api/cars/available?start_date={d1}&end_date={d2}")
+    multi = call("POST", "/api/rentals/multi", {"customer_id": cust["customer_id"], "car_ids": [free[0]["car_id"], free[1]["car_id"]],
+                                                "start_date": d1, "due_date": d2}, expect=201)
+    check(len(multi["bookings"]) == 2 and {r["customer_id"] for r in multi["rentals"]} == {cust["customer_id"]},
+          f"multi booking: {[b['booking_ref'] for b in multi['bookings']]} grand total {multi['grand_total']}")
+    before = len(call("GET", f"/api/rentals?customer_id={cust['customer_id']}"))
+    call("POST", "/api/rentals/multi", {"customer_id": cust["customer_id"], "car_ids": [free[2]["car_id"], free[0]["car_id"]],
+                                        "start_date": d1, "due_date": d2}, expect=409)  # 2nd car taken -> nothing saved
+    after = len(call("GET", f"/api/rentals?customer_id={cust['customer_id']}"))
+    check(after == before, f"all-or-nothing: rentals before {before}, after failed multi booking {after}")
+    call("POST", "/api/rentals/multi", {"customer_id": cust["customer_id"], "car_ids": [free[3]["car_id"], free[3]["car_id"]],
+                                        "start_date": d1, "due_date": d2}, expect=422)  # same car twice
+    for b in multi["bookings"]:  # clean up: do not leave future bookings blocking cars
+        call("POST", f"/api/rentals/{b['rental_id']}/cancel", {"reason": "smoke test clean-up"})
 
     job = call("POST", "/api/maintenance", {"car_id": car["car_id"], "maint_type": "CLEANING", "description": "Smoke test clean",
                                             "start_date": str(today), "status": "IN_PROGRESS", "cost": 3000}, expect=201)

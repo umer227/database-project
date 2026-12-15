@@ -143,7 +143,7 @@ must keep its history even after a referenced row is deleted.
 
 ## 2. Schema explanation
 
-Objects in `RENTALCAR`: 9 tables, 7 views, 8 functions, 6 procedures,
+Objects in `RENTALCAR`: 9 tables, 8 views, 8 functions, 6 procedures,
 14 triggers, 2 business sequences (+ 9 identity sequences), 44 indexes.
 
 **Normalisation (3NF).** Every table has a surrogate primary key (identity
@@ -189,6 +189,11 @@ parent deletes and speeds up joins); plus `car(status)`,
 | `V_CAR_UTILIZATION` | per car: rentals, days rented, revenue, maintenance cost, net contribution |
 | `V_CUSTOMER_SUMMARY` | per customer: rentals, total spent, outstanding balance |
 | `V_OVERDUE_RENTALS` | active rentals past their due date with the late fee so far |
+| `V_INVOICE` | one invoice per rental (`INV-2026-001008`): customer, car, branch address, days, late days, charges, paid, balance - used by the printable invoice page |
+
+**Payment methods** (`CK_PAYMENT_METHOD`): `CASH`, `DEBIT_CARD`, `CREDIT_CARD`, `BANK_TRANSFER`, `ONLINE`.
+**Several cars per customer:** nothing in the schema limits a customer to one rental; each car gets its own
+`RENTAL` row (own booking ref, invoice and payments), and `fn_is_car_available` only blocks the *car*.
 
 ## 3. PL/SQL objects (`db/04_plsql.sql`)
 
@@ -245,6 +250,7 @@ prints the audit trail and then **rolls everything back** - handy for a live dem
 | `db/04_plsql.sql` | RENTALCAR | functions, procedures, triggers (fails if anything compiles with errors) |
 | `db/05_seed.sql` | RENTALCAR | sample data: 5 branches, 6 categories, 33 cars, 40 customers, 15 employees, 66 rentals, 101 payments, 20 maintenance jobs (dates relative to today) |
 | `db/06_demo_plsql.sql` | RENTALCAR | PL/SQL demo/test, rolls back |
+| `db/07_upgrade_v2.sql` | RENTALCAR | in-place upgrade of an existing v1 schema **without losing data**: new payment methods (old `CARD` -> `DEBIT_CARD`), view `V_INVOICE`, recompile; re-runnable |
 
 All in one go (reads the connection settings from `.env`):
 
@@ -252,6 +258,7 @@ All in one go (reads the connection settings from `.env`):
 copy .env.example .env      # then edit ORACLE_PASSWORD / JWT_SECRET
 powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1 -CreateUser   # first time
 powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1 -Reset        # rebuild + reseed later
+powershell -NoProfile -ExecutionPolicy Bypass -File db\run_all.ps1 -Upgrade      # v1 -> v2 upgrade, keeps all data
 # optional: -Port 1522 -Service XEPDB1 to target another database than the one in .env
 ```
 
@@ -355,6 +362,8 @@ A Postman collection is in [`docs/RentalCar.postman_collection.json`](docs/Renta
 | GET/POST | `/api/employees`, GET/PUT/DELETE `/api/employees/{id}` | staff CRUD (ADMIN, MANAGER) |
 | GET | `/api/rentals?status=BOOKED/ACTIVE/OVERDUE/RETURNED/CANCELLED&q=` | rentals (`V_RENTAL_DETAILS`) |
 | POST | `/api/rentals` | new booking -> `sp_create_booking` |
+| POST | `/api/rentals/multi` | `{customer_id, car_ids:[...1-5], start_date, due_date, discount_pct}`: one customer books several cars for the same dates in **one transaction** (`sp_create_booking` per car; if one car fails, nothing is saved) |
+| GET | `/api/rentals/{id}/invoice` | invoice (`V_INVOICE`) + its payments |
 | GET | `/api/rentals/{id}` | rental + payments |
 | POST | `/api/rentals/{id}/pickup` | `sp_start_rental` |
 | GET | `/api/rentals/{id}/return-quote?return_date=&damage_fee=` | bill preview (no changes) |

@@ -1,10 +1,24 @@
+import { Link } from 'react-router-dom'
+import { FileText } from 'lucide-react'
 import { api } from '../lib/api'
-import { date, dateTime, money } from '../lib/format'
+import { date, dateTime, label, money } from '../lib/format'
 import { Badge, Detail, FormModal, Modal, Table } from './ui'
 
-const METHODS = ['CASH', 'CARD', 'BANK_TRANSFER', 'ONLINE']
-const TYPES = ['DEPOSIT', 'RENTAL', 'LATE_FEE', 'DAMAGE', 'REFUND']
-const opt = (v) => ({ value: v, label: v.replace('_', ' ').toLowerCase() })
+// must match CK_PAYMENT_METHOD / CK_PAYMENT_TYPE in db/02_tables.sql
+export const METHODS = ['CASH', 'DEBIT_CARD', 'CREDIT_CARD', 'BANK_TRANSFER', 'ONLINE']
+export const TYPES = ['DEPOSIT', 'RENTAL', 'LATE_FEE', 'DAMAGE', 'REFUND']
+export const methodLabel = (m) => label(m)
+const opt = (v) => ({ value: v, label: label(v) })
+
+/** Opens the printable invoice of a rental (optionally highlighting one payment) in a new tab. */
+export function InvoiceLink({ rentalId, paymentId, children, className = 'btn', title = 'Invoice' }) {
+  const to = `/invoice/${rentalId}${paymentId ? `?payment=${paymentId}` : ''}`
+  return (
+    <Link className={className} to={to} target="_blank" rel="noopener" title={title}>
+      {children || <><FileText size={16} /> Invoice</>}
+    </Link>
+  )
+}
 
 /** Record a payment for one rental (calls sp_record_payment through the API). */
 export function PaymentModal({ rental, rentals, onDone, onClose }) {
@@ -46,7 +60,8 @@ export function PaymentModal({ rental, rentals, onDone, onClose }) {
 export function RentalDetailModal({ rental, onClose }) {
   const r = rental
   return (
-    <Modal wide title={`Booking ${r.booking_ref}`} onClose={onClose}>
+    <Modal wide title={`Booking ${r.booking_ref}`} onClose={onClose}
+           footer={r.status !== 'CANCELLED' && <InvoiceLink rentalId={r.rental_id} className="btn btn-primary" />}>
       <Detail items={[
         ['Status', <Badge value={r.days_overdue > 0 ? 'OVERDUE' : r.status} />],
         ['Customer', `${r.customer_name} (${r.customer_phone})`],
@@ -65,7 +80,7 @@ export function RentalDetailModal({ rental, onClose }) {
         { key: 'receipt_no', label: 'Receipt' },
         { key: 'payment_date', label: 'Date', render: (p) => dateTime(p.payment_date) },
         { key: 'payment_type', label: 'Type', render: (p) => <Badge value={p.payment_type} /> },
-        { key: 'method', label: 'Method', render: (p) => p.method.replace('_', ' ').toLowerCase() },
+        { key: 'method', label: 'Method', render: (p) => methodLabel(p.method) },
         { key: 'received_by_name', label: 'Received by' },
         { key: 'amount', label: 'Amount', align: 'right', render: (p) => (p.payment_type === 'REFUND' ? '-' : '') + money(p.amount) },
       ]} />

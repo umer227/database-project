@@ -74,7 +74,7 @@ BEGIN
   expect_error('overpayment rejected', -20041,
     'DECLARE a NUMBER; b VARCHAR2(20); BEGIN sp_record_payment(' || v_rental || ', ' || (v_balance + 1000)
     || ', ''CASH'', ''RENTAL'', 1, NULL, a, b); END;');
-  sp_record_payment(v_rental, v_balance, 'CARD', 'RENTAL', 1, 'demo payment', v_pay_id, v_receipt);
+  sp_record_payment(v_rental, v_balance, 'DEBIT_CARD', 'RENTAL', 1, 'demo payment', v_pay_id, v_receipt);
   DBMS_OUTPUT.PUT_LINE('OK    sp_record_payment -> ' || v_receipt || ', balance now ' || fn_rental_balance(v_rental));
 
   expect_error('delete of returned rental blocked', -20070,

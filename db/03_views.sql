@@ -137,4 +137,26 @@ SELECT r.rental_id, r.booking_ref, r.customer_id,
  WHERE r.status = 'ACTIVE'
    AND r.due_date < TRUNC(SYSDATE);
 
+PROMPT == V_INVOICE: printable invoice per rental (header, charges, paid, balance) ==
+CREATE OR REPLACE VIEW v_invoice AS
+SELECT d.rental_id,
+       'INV-' || SUBSTR(d.booking_ref, 4) AS invoice_no,
+       d.booking_ref, d.status, d.created_at AS booking_date,
+       d.customer_id, d.customer_name, cu.cnic AS customer_cnic, d.customer_phone, d.customer_email,
+       cu.address AS customer_address, cu.city AS customer_city, cu.license_no,
+       d.car_id, d.plate_no, d.car_name, ca.model_year, ca.color, d.category_name,
+       d.pickup_branch, pb.address AS branch_address, pb.city AS branch_city,
+       pb.phone AS branch_phone, pb.email AS branch_email,
+       d.return_branch, d.booked_by_name,
+       d.start_date, d.due_date, d.actual_return_date, d.planned_days,
+       CASE WHEN d.actual_return_date > d.due_date
+            THEN TRUNC(d.actual_return_date) - d.due_date ELSE 0 END AS late_days,
+       d.start_mileage, d.end_mileage,
+       d.daily_rate, d.discount_pct, d.base_amount, d.late_fee, d.damage_fee, d.total_amount,
+       d.amount_paid, d.balance_due
+  FROM v_rental_details d
+  JOIN customer cu ON cu.customer_id = d.customer_id
+  JOIN car ca      ON ca.car_id      = d.car_id
+  JOIN branch pb   ON pb.branch_id   = d.pickup_branch_id;
+
 PROMPT Views created.

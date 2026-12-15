@@ -373,7 +373,7 @@ def main() -> None:
     payments = []  # rental, amount, date_off, method, type, emp, notes
 
     def method():
-        return RNG.choice(["CASH", "CASH", "CARD", "CARD", "BANK_TRANSFER", "ONLINE"])
+        return RNG.choice(["CASH", "CASH", "DEBIT_CARD", "CREDIT_CARD", "BANK_TRANSFER", "ONLINE"])
 
     for r in rentals:
         cat = CATEGORIES[car_cat[r["car"]] - 1]

@@ -102,6 +102,25 @@ class BookingIn(_In):
     notes: Optional[str] = Field(default=None, max_length=500)
 
 
+class MultiBookingIn(_In):
+    """Several cars for one customer over the same period, booked in one transaction (all or nothing)."""
+    customer_id: int = Field(gt=0)
+    car_ids: list[int] = Field(min_length=1, max_length=5)
+    start_date: dt.date
+    due_date: dt.date
+    discount_pct: float = Field(default=0, ge=0, le=50)
+    notes: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("car_ids")
+    @classmethod
+    def _distinct_cars(cls, v: list[int]) -> list[int]:
+        if any(c <= 0 for c in v):
+            raise ValueError("car ids must be positive")
+        if len(set(v)) != len(v):
+            raise ValueError("the same car is selected twice")
+        return v
+
+
 class ReturnIn(_In):
     return_date: Optional[dt.date] = None
     end_mileage: int = Field(ge=0, le=5_000_000)
@@ -117,7 +136,7 @@ class CancelIn(_In):
 class PaymentIn(_In):
     rental_id: int = Field(gt=0)
     amount: float = Field(gt=0, le=100_000_000)
-    method: Literal["CASH", "CARD", "BANK_TRANSFER", "ONLINE"]
+    method: Literal["CASH", "DEBIT_CARD", "CREDIT_CARD", "BANK_TRANSFER", "ONLINE"]
     payment_type: Literal["DEPOSIT", "RENTAL", "LATE_FEE", "DAMAGE", "REFUND"]
     notes: Optional[str] = Field(default=None, max_length=300)
 

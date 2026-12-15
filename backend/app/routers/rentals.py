@@ -2,11 +2,15 @@
 import datetime as dt
 from typing import Optional
 
+import json
+
+import oracledb
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from . import not_found
 from ..db import Db, get_db
-from ..schemas import BookingIn, CancelIn, MaintenanceCompleteIn, MaintenanceIn, PaymentIn, ReturnIn
+from ..errors import oracle_error_response
+from ..schemas import BookingIn, CancelIn, MaintenanceCompleteIn, MaintenanceIn, MultiBookingIn, PaymentIn, ReturnIn
 from ..security import current_user, require_roles
 
 router = APIRouter(prefix="/api", tags=["rentals, payments, maintenance"])
@@ -67,6 +71,47 @@ def create_booking(body: BookingIn, db: Db = Depends(get_db), user: dict = Depen
     )
     db.commit()
     return {"rental_id": rental_id, "booking_ref": ref, "estimated_total": total, "rental": get_rental(rental_id, db)}
+
+
+@router.post("/rentals/multi", status_code=201)
+def create_multi_booking(body: MultiBookingIn, db: Db = Depends(get_db), user: dict = Depends(current_user)):
+    """One customer, several cars, same dates: calls sp_create_booking once per car inside ONE transaction.
+    If any car fails (e.g. not available) nothing is saved (rollback) and the error names that car."""
+    created = []
+    for car_id in body.car_ids:
+        try:
+            rental_id, ref, total = db.callproc(
+                "sp_create_booking",
+                [body.customer_id, car_id, user["employee_id"], body.start_date, body.due_date,
+                 body.discount_pct, body.notes],
+                [int, str, float],
+            )
+        except oracledb.Error as exc:
+            db.conn.rollback()
+            resp = oracle_error_response(exc)
+            detail = json.loads(resp.body)["detail"]
+            plate = db.scalar("SELECT plate_no FROM car WHERE car_id = :id", {"id": car_id}) or f"car #{car_id}"
+            raise HTTPException(resp.status_code, f"{plate}: {detail} No booking was saved.")
+        created.append({"rental_id": rental_id, "booking_ref": ref, "estimated_total": total})
+    db.commit()
+    rentals = [get_rental(c["rental_id"], db) for c in created]
+    return {"bookings": created, "rentals": rentals,
+            "grand_total": round(sum(c["estimated_total"] for c in created), 2)}
+
+
+@router.get("/rentals/{rental_id}/invoice")
+def get_invoice(rental_id: int, db: Db = Depends(get_db)):
+    """Printable invoice: header, charges and balance from the Oracle view V_INVOICE, plus all payments."""
+    inv = db.one("SELECT * FROM v_invoice WHERE rental_id = :id", {"id": rental_id})
+    if not inv:
+        raise not_found("Rental")
+    inv["payments"] = db.all(
+        """SELECT p.payment_id, p.receipt_no, p.amount, p.payment_date, p.method, p.payment_type, p.notes,
+                  e.first_name || ' ' || e.last_name AS received_by_name
+             FROM payment p LEFT JOIN employee e ON e.employee_id = p.received_by
+            WHERE p.rental_id = :id ORDER BY p.payment_date, p.payment_id""",
+        {"id": rental_id})
+    return inv
 
 
 @router.post("/rentals/{rental_id}/pickup")
@@ -137,7 +182,7 @@ def delete_rental(rental_id: int, db: Db = Depends(get_db)):
 @router.get("/payments")
 def list_payments(
     rental_id: Optional[int] = None,
-    method: Optional[str] = Query(None, pattern="^(CASH|CARD|BANK_TRANSFER|ONLINE)$"),
+    method: Optional[str] = Query(None, pattern="^(CASH|DEBIT_CARD|CREDIT_CARD|BANK_TRANSFER|ONLINE)$"),
     payment_type: Optional[str] = Query(None, pattern="^(DEPOSIT|RENTAL|LATE_FEE|DAMAGE|REFUND)$"),
     date_from: Optional[dt.date] = None,
     date_to: Optional[dt.date] = None,
@@ -183,7 +228,7 @@ def record_payment(body: PaymentIn, db: Db = Depends(get_db), user: dict = Depen
     )
     db.commit()
     balance = db.scalar("SELECT fn_rental_balance(:id) FROM dual", {"id": body.rental_id})
-    return {"payment_id": payment_id, "receipt_no": receipt, "balance_due": balance}
+    return {"payment_id": payment_id, "receipt_no": receipt, "balance_due": balance, "rental_id": body.rental_id}
 
 
 # --------------------------------------------------------------- maintenance

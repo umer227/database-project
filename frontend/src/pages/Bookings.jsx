@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Ban, CreditCard, Eye, KeyRound, Plus, RotateCcw, Search } from 'lucide-react'
+import { Ban, CreditCard, Eye, FileText, KeyRound, Plus, RotateCcw, Search } from 'lucide-react'
 import { api } from '../lib/api'
 import { useApi, useDebounced } from '../lib/hooks'
 import { date, isoToday, money } from '../lib/format'
 import { Badge, ErrorBox, FormModal, Loading, PageHeader, Table, Tabs, useToast } from '../components/ui'
-import { PaymentModal, RentalDetailModal } from '../components/RentalModals'
+import { InvoiceLink, PaymentModal, RentalDetailModal } from '../components/RentalModals'
 
 const TABS = [
   { value: '', label: 'All' }, { value: 'BOOKED', label: 'Booked' }, { value: 'ACTIVE', label: 'Active' },
@@ -61,6 +61,8 @@ export default function Bookings() {
             { key: 'a', label: '', align: 'right', render: (r) => (
               <div className="row-actions">
                 <button className="icon-btn" title="Details" onClick={() => view(r)}><Eye size={16} /></button>
+                {r.status !== 'CANCELLED' && (
+                  <InvoiceLink rentalId={r.rental_id} className="icon-btn" title="Invoice"><FileText size={16} /></InvoiceLink>)}
                 {r.status === 'BOOKED' && r.start_date <= today && (
                   <button className="btn btn-sm btn-primary" onClick={() => pickup(r)}><KeyRound size={14} /> Pick up</button>)}
                 {r.status === 'ACTIVE' && (
@@ -76,7 +78,10 @@ export default function Bookings() {
         </section>
       )}
       {paying && <PaymentModal rental={paying} onClose={() => setPaying(null)}
-                               onDone={(res) => { toast(`Payment ${res.receipt_no} recorded. Balance now ${money(res.balance_due)}`); list.reload() }} />}
+                               onDone={(res) => {
+                                 toast(`Payment ${res.receipt_no} recorded. Balance now ${money(res.balance_due)}`)
+                                 navigate(`/invoice/${res.rental_id}?payment=${res.payment_id}`) // invoice right after the payment
+                               }} />}
       {cancelling && (
         <FormModal title={`Cancel ${cancelling.booking_ref}`} submitText="Cancel booking"
                    fields={[{ name: 'reason', label: 'Reason', full: true, maxLength: 200, placeholder: 'Customer changed plans' }]}

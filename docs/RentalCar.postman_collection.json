@@ -929,6 +929,34 @@
           ]
         },
         {
+          "name": "Book several cars for one customer (one transaction)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals/multi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals",
+                "multi"
+              ]
+            },
+            "description": "sp_create_booking per car, one COMMIT. If any car is not free, nothing is saved (409 names the car).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": 3,\n  \"car_ids\": [\n    4,\n    5\n  ],\n  \"start_date\": \"{{startDate}}\",\n  \"due_date\": \"{{endDate}}\",\n  \"discount_pct\": 0\n}"
+            }
+          }
+        },
+        {
           "name": "Get rental (+payments)",
           "request": {
             "method": "GET",
@@ -942,6 +970,26 @@
                 "api",
                 "rentals",
                 "{{rentalId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Invoice (V_INVOICE + payments)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals/{{rentalId}}/invoice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals",
+                "{{rentalId}}",
+                "invoice"
               ]
             },
             "description": ""
@@ -1104,10 +1152,10 @@
                 "payments"
               ]
             },
-            "description": "",
+            "description": "method: CASH, DEBIT_CARD, CREDIT_CARD, BANK_TRANSFER or ONLINE.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"rental_id\": \"{{rentalId}}\",\n  \"amount\": 1000,\n  \"method\": \"CASH\",\n  \"payment_type\": \"DEPOSIT\",\n  \"notes\": \"Postman\"\n}"
+              "raw": "{\n  \"rental_id\": \"{{rentalId}}\",\n  \"amount\": 1000,\n  \"method\": \"CREDIT_CARD\",\n  \"payment_type\": \"DEPOSIT\",\n  \"notes\": \"Postman\"\n}"
             }
           }
         },
