@@ -47,9 +47,9 @@ export default function Layout() {
         </nav>
         <div className="sidebar-foot">
           <div className="user-chip">
-            <div className="avatar">{(user?.name || '?').split(' ').map((p) => p[0]).join('').slice(0, 2)}</div>
+            <div className="avatar">CR</div>
             <div>
-              <div className="user-name">{user?.name}</div>
+              <div className="user-name">Chaudhry&apos;s Rental Car</div>
               <div className="user-role">{user?.job_role || user?.role} - {user?.branch_name}</div>
             </div>
           </div>
