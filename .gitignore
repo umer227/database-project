@@ -37,3 +37,6 @@ Thumbs.db
 
 # viva guide contains the database password - never commit
 docs/VIVA_GUIDE*.pdf
+
+# public training dataset (no licence stated) - downloaded locally, never committed
+pricing/dataset/

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   BarChart3, Building2, Car, CarFront, CalendarPlus, ClipboardList, CreditCard, LayoutDashboard,
-  LogOut, Menu, RotateCcw, Users, UserCog, Wrench,
+  LogOut, Menu, RotateCcw, Sparkles, Users, UserCog, Wrench,
 } from 'lucide-react'
 import { session } from '../lib/api'
 
@@ -16,6 +16,7 @@ const NAV = [
   { to: '/payments', label: 'Payments', icon: CreditCard },
   { to: '/maintenance', label: 'Maintenance', icon: Wrench },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/rate-prediction', label: 'AI rate prediction', icon: Sparkles },
   { to: '/branches', label: 'Branches & fleet', icon: Building2 },
   { to: '/employees', label: 'Employees', icon: UserCog },
 ]

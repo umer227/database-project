@@ -15,6 +15,15 @@
   21c container (`rc-oracle-test`, 127.0.0.1:1522). At your request it and its image have
   since been removed.
 
+## Update v3 (15 Dec 2026): AI rate prediction
+
+* New page **AI rate prediction**: pick a car and dates (or click an upcoming Eid/holiday) and get the rate of
+  every day - weekday, weekend, public holiday, before-Eid rush, Eid - as an **AI rate** and a **final rate**.
+* Model: scikit-learn gradient boosting trained on a public GitHub dataset (10,000 rentals); test R2 0.83,
+  average error 3.7 %. Runs in the new container `rc-pricing` (internal, no host port, 256 MB limit).
+* The data shows almost no weekend/holiday effect and has no Eid prices, so Eid/weekend demand is the
+  manager's % (editable, default Eid +40 %), shown separately. Smoke test passes incl. pricing checks.
+
 ## Update v2 (15 Dec 2026)
 
 * **Several cars per customer:** New booking lets you tick up to 5 cars for one customer and the same

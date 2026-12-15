@@ -4,6 +4,7 @@
 #
 #   docker compose up -d --build     ->  UI  http://127.0.0.1:8088
 #                                        API http://127.0.0.1:8010/docs
+#   rc-pricing (AI rate prediction) has no host port; the backend reaches it at http://rc-pricing:8000
 #   docker compose down
 name: rc
 
@@ -19,6 +20,17 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8010:8000"
+    networks: [rc-net]
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on: [rc-pricing]
+
+  # AI rate predictor (scikit-learn model). Internal only: the backend calls it on rc-net.
+  # Re-train:  docker compose run --rm -v ./pricing/dataset:/app/dataset:ro -v ./pricing/model:/app/model rc-pricing python train.py
+  rc-pricing:
+    build: ./pricing
+    image: rc-pricing:1.0
+    container_name: rc-pricing
     networks: [rc-net]
     restart: unless-stopped
     mem_limit: 256m

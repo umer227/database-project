@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from .config import settings
 from .db import close_pool, get_pool
 from .errors import oracle_error_response, oracle_exception_handler
-from .routers import auth, branches, cars, people, rentals, reports
+from .routers import auth, branches, cars, people, pricing, rentals, reports
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("rentalcar")
@@ -73,5 +73,5 @@ def health():
                                                       "detail": resp.body.decode()})
 
 
-for module in (auth, branches, cars, people, rentals, reports):
+for module in (auth, branches, cars, people, pricing, rentals, reports):
     app.include_router(module.router)

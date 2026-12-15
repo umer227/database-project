@@ -131,6 +131,21 @@ def main():
     for b in multi["bookings"]:  # clean up: do not leave future bookings blocking cars
         call("POST", f"/api/rentals/{b['rental_id']}/cancel", {"reason": "smoke test clean-up"})
 
+    # AI rate prediction (rc-pricing model service behind the backend)
+    pinfo = call("GET", "/api/pricing/info")
+    check(pinfo.get("metrics", {}).get("rows_total", 0) > 1000 and len(pinfo.get("events", [])) > 0,
+          f"pricing model: {pinfo.get('algorithm', '?')[:40]}, error {pinfo.get('metrics', {}).get('mae_pct')}%")
+    eid = next(e for e in pinfo["events"] if e["event"] == "eid")
+    s0 = dt.date.fromisoformat(eid["date"])
+    pred = call("POST", "/api/pricing/predict", {"car_id": car["car_id"], "start_date": str(s0 - dt.timedelta(days=4)),
+                                                  "end_date": str(s0 + dt.timedelta(days=3))})
+    kinds = {d["event"] for d in pred["days"]}
+    check(pred["day_count"] == 7 and "eid" in kinds and pred["totals"]["final"] > pred["totals"]["ai"] > 0,
+          f"prediction around {eid['name']}: days {sorted(kinds)}, standard {pred['totals']['list']}, "
+          f"AI {pred['totals']['ai']}, final {pred['totals']['final']}")
+    call("POST", "/api/pricing/predict", {"car_id": car["car_id"], "start_date": str(today), "end_date": str(today)}, expect=422)
+    call("POST", "/api/pricing/predict", {"car_id": 999999, "start_date": str(today), "end_date": str(today + dt.timedelta(days=1))}, expect=404)
+
     job = call("POST", "/api/maintenance", {"car_id": car["car_id"], "maint_type": "CLEANING", "description": "Smoke test clean",
                                             "start_date": str(today), "status": "IN_PROGRESS", "cost": 3000}, expect=201)
     call("POST", f"/api/maintenance/{job['maintenance_id']}/complete", {"end_date": str(today), "cost": 3500})

@@ -364,6 +364,8 @@ A Postman collection is in [`docs/RentalCar.postman_collection.json`](docs/Renta
 | POST | `/api/rentals` | new booking -> `sp_create_booking` |
 | POST | `/api/rentals/multi` | `{customer_id, car_ids:[...1-5], start_date, due_date, discount_pct}`: one customer books several cars for the same dates in **one transaction** (`sp_create_booking` per car; if one car fails, nothing is saved) |
 | GET | `/api/rentals/{id}/invoice` | invoice (`V_INVOICE`) + its payments |
+| GET | `/api/pricing/info` | AI model: dataset, accuracy, learned effects, upcoming Pakistan holidays/Eid |
+| POST | `/api/pricing/predict` | `{car_id, start_date, end_date, customer_type, channel, adjustments}` -> per-day AI rate and final rate |
 | GET | `/api/rentals/{id}` | rental + payments |
 | POST | `/api/rentals/{id}/pickup` | `sp_start_rental` |
 | GET | `/api/rentals/{id}/return-quote?return_date=&damage_fee=` | bill preview (no changes) |
@@ -381,12 +383,38 @@ A Postman collection is in [`docs/RentalCar.postman_collection.json`](docs/Renta
 `409 The car is not available for ... (already booked, rented or in maintenance).` (ORA-20001 from PL/SQL),
 `422 cnic: has an invalid format` (input validation).
 
+## 8b. AI rate prediction (machine learning)
+
+Page **AI rate prediction** (sidebar) predicts the daily rate of any car for chosen dates and labels every day
+as weekday, weekend, public holiday, *before Eid (travel rush)* or Eid.
+
+| Part | What it does |
+|---|---|
+| Dataset | `car-rental-dataset.csv` (10,000 rentals, Australia 2022-2025) from [github.com/yasintpl/car-rental-demand-forecasting](https://github.com/yasintpl/car-rental-demand-forecasting). No licence is stated, so it is **not committed**; it is downloaded to `pricing/dataset/` (git-ignored). |
+| Model | scikit-learn `HistGradientBoostingRegressor` learns *paid rate / base rate* from car class, fuel, customer type, booking channel, rental length, month, day of week and public holiday (yearly price level removed). Test set: **R² 0.83, average error 3.7 %** (guessing the average: 8.7 %). Report: [`pricing/model/TRAINING_REPORT.md`](pricing/model/TRAINING_REPORT.md). |
+| Pakistan calendar | `pricing/calendar_pk.py`: Eid ul Fitr, Eid ul Adha (3 days each, expected dates), 3 travel-rush days before Eid, Ashura, Eid Milad un Nabi, fixed national holidays (2025-2028). |
+| Service | container `rc-pricing` (FastAPI, internal only). The backend reads the car (category, fuel, `fn_effective_rate`) from Oracle and asks the service. |
+| Two rates | **AI rate** = Oracle list rate x model multiplier for that day vs the car's average day. **Final rate** = AI rate + the manager's % per day type (default weekend +10 %, holiday +15 %, before Eid +25 %, Eid +40 %; editable on the page). |
+
+**What the data says, honestly:** in this dataset a weekend costs +0.1 % vs a weekday and a public holiday
+-0.2 % (after removing inflation), so the AI moves prices only by about +-2 % (season, car class, fuel).
+No public dataset contains Eid prices; the Pakistani weekend/Eid demand is therefore the manager's %
+business rule, shown separately from the AI rate.
+
+Re-train (after downloading the CSV into `pricing/dataset/`):
+
+```powershell
+docker run --rm --user root -v "${PWD}\pricing:/app" -w /app rc-pricing:1.0 python train.py
+docker compose up -d --build rc-pricing
+```
+
 ## 9. Project layout
 
 ```
 db/            numbered SQL scripts, run_all.ps1, seed generator
 backend/       FastAPI app (app/routers/*), Dockerfile
 frontend/      React app (src/pages/*), nginx.conf, Dockerfile
+pricing/       AI rate predictor: train.py, app.py (service), calendar_pk.py, model/ (trained model)
 tests/         api_smoke_test.py (end-to-end API test)
 docs/          Postman collection, DECISIONS.md, MORNING_SUMMARY.md
 docker-compose.yml

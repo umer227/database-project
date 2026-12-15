@@ -223,6 +223,26 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary-sof
 .grid-return { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; align-items: start; }
 .grid-return > .card { margin-bottom: 0; }
 
+/* ---------- AI rate prediction ---------- */
+.grid-predict { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; align-items: start; }
+.grid-predict > .card { margin-bottom: 18px; }
+.event-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.event-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 999px;
+  padding: 5px 11px; font: inherit; font-size: 12px; cursor: pointer; color: var(--text); }
+.event-chip:hover { border-color: #a5b4fc; background: var(--primary-soft); }
+.event-chip.eid { border-color: #86efac; background: #f0fdf4; }
+.event-chip.eid svg { color: var(--green); }
+.adj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 2px; }
+.input-suffix { display: flex; align-items: center; gap: 6px; }
+.input-suffix span { color: var(--muted); }
+.learned { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
+.learned h3 svg, .card > h3 svg { vertical-align: -3px; color: var(--primary); }
+.effect-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.effect-row span { display: inline-flex; flex-direction: column; align-items: center; background: #f8fafc; border: 1px solid var(--line);
+  border-radius: 8px; padding: 5px 9px; font-size: 12px; min-width: 56px; }
+.effect-row b { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: capitalize; }
+
 /* ---------- invoice (printable) ---------- */
 .invoice-page { min-height: 100vh; padding: 24px; }
 .invoice-toolbar { max-width: 880px; margin: 0 auto 14px; display: flex; justify-content: space-between; gap: 8px; }
@@ -265,7 +285,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary-sof
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .grid-2, .booking-top, .grid-return { grid-template-columns: 1fr; }
+  .grid-2, .booking-top, .grid-return, .grid-predict, .learned { grid-template-columns: 1fr; }
   .form-grid.three { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 800px) {

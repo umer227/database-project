@@ -322,6 +322,58 @@
       ]
     },
     {
+      "name": "AI rate prediction",
+      "item": [
+        {
+          "name": "Model info + upcoming holidays/Eid",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pricing/info",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pricing",
+                "info"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Predict rates (weekday/weekend/Eid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pricing/predict",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pricing",
+                "predict"
+              ]
+            },
+            "description": "AI rate = list rate x model multiplier; final rate adds the manager's % per day type.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"car_id\": 3,\n  \"start_date\": \"{{startDate}}\",\n  \"end_date\": \"{{endDate}}\",\n  \"customer_type\": \"Personal\",\n  \"channel\": \"Website\",\n  \"adjustments\": {\n    \"weekend\": 10,\n    \"holiday\": 15,\n    \"eid_rush\": 25,\n    \"eid\": 40\n  }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Branches & categories",
       "item": [
         {

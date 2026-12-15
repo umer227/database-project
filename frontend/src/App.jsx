@@ -14,6 +14,7 @@ import Reports from './pages/Reports'
 import Branches from './pages/Branches'
 import Employees from './pages/Employees'
 import Invoice from './pages/Invoice'
+import RatePrediction from './pages/RatePrediction'
 
 function RequireAuth({ children }) {
   const location = useLocation()
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="payments" element={<Payments />} />
         <Route path="maintenance" element={<Maintenance />} />
         <Route path="reports" element={<Reports />} />
+        <Route path="rate-prediction" element={<RatePrediction />} />
         <Route path="branches" element={<Branches />} />
         <Route path="employees" element={<Employees />} />
       </Route>

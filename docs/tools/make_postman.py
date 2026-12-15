@@ -38,6 +38,13 @@ folders = {
         req("Overdue rentals (V_OVERDUE_RENTALS)", "GET", "/api/reports/overdue"),
         req("Audit log", "GET", "/api/reports/audit-log?limit=50"),
     ],
+    "AI rate prediction": [
+        req("Model info + upcoming holidays/Eid", "GET", "/api/pricing/info"),
+        req("Predict rates (weekday/weekend/Eid)", "POST", "/api/pricing/predict",
+            {"car_id": 3, "start_date": "{{startDate}}", "end_date": "{{endDate}}", "customer_type": "Personal",
+             "channel": "Website", "adjustments": {"weekend": 10, "holiday": 15, "eid_rush": 25, "eid": 40}},
+            desc="AI rate = list rate x model multiplier; final rate adds the manager's % per day type."),
+    ],
     "Branches & categories": [
         req("List branches", "GET", "/api/branches"),
         req("Get branch", "GET", "/api/branches/1"),

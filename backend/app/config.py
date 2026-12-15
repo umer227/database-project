@@ -29,6 +29,7 @@ class Settings:
     oracle_password: str = field(default_factory=lambda: _env("ORACLE_PASSWORD"))
     jwt_secret: str = field(default_factory=lambda: _env("JWT_SECRET"))
     jwt_expire_minutes: int = field(default_factory=lambda: int(_env("JWT_EXPIRE_MINUTES", "480")))
+    pricing_url: str = field(default_factory=lambda: _env("PRICING_URL", "http://rc-pricing:8000"))
     cors_origins: list[str] = field(
         default_factory=lambda: [o.strip() for o in _env("CORS_ORIGINS", "").split(",") if o.strip()]
     )
