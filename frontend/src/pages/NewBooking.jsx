@@ -10,6 +10,14 @@ import { customerFields } from './Customers'
 
 const MAX_CARS = 5 // same limit as the API (MultiBookingIn.car_ids)
 
+// "Add customer" on this page also asks how many cars the new customer needs at the same time.
+// cars_needed is only used by this page; it is removed before the customer is saved.
+const bookingCustomerFields = [
+  ...customerFields,
+  { name: 'cars_needed', label: 'Cars needed at the same time', type: 'number', min: 1, max: MAX_CARS, step: 1, default: 1,
+    required: true, help: `1-${MAX_CARS} cars for the same dates - you pick them in step 3` },
+]
+
 export default function NewBooking() {
   const toast = useToast()
   const customers = useApi('/api/customers')
@@ -22,6 +30,7 @@ export default function NewBooking() {
   const [searching, setSearching] = useState(false)
   const [error, setError] = useState(null)
   const [selected, setSelected] = useState([]) // several cars for the same customer and dates
+  const [carsNeeded, setCarsNeeded] = useState(1)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null) // { rentals: [...], grand_total }
   const [addingCustomer, setAddingCustomer] = useState(false)
@@ -39,14 +48,22 @@ export default function NewBooking() {
   const toggle = (c) => {
     setError(null)
     if (isSelected(c)) setSelected(selected.filter((s) => s.car_id !== c.car_id))
-    else if (selected.length >= MAX_CARS) setError(`At most ${MAX_CARS} cars can be booked together.`)
+    else if (carsNeeded === 1) setSelected([c]) // one car: clicking another car swaps it
+    else if (selected.length >= carsNeeded) setError(`${carsNeeded} cars are needed and ${carsNeeded} are already selected. Remove one first, or increase "Cars needed".`)
     else setSelected([...selected, c])
   }
+  const changeCarsNeeded = (v) => {
+    const n = Math.min(MAX_CARS, Math.max(1, Number(v) || 1))
+    setCarsNeeded(n)
+    setSelected((sel) => sel.slice(0, n))
+    setError(null)
+  }
+  const missing = carsNeeded - selected.length
   const estTotal = selected.reduce((s, c) => s + Number(c.estimated_total), 0)
   const estDeposit = selected.reduce((s, c) => s + Number(c.deposit_amount), 0)
 
   const search = async (e) => {
-    e?.preventDefault()
+    e?.preventDefault?.()
     setError(null); setSearching(true); setSelected([])
     try {
       setCars(await api('/api/cars/available', { params: {
@@ -82,7 +99,7 @@ export default function NewBooking() {
       toast(`${r.booking_ref}: car handed over to the customer`)
     } catch (e) { toast(e.message, 'error') }
   }
-  const reset = () => { setResult(null); setCars(null); setSelected([]) }
+  const reset = () => { setResult(null); setCars(null); setSelected([]); setCarsNeeded(1) }
 
   if (result) {
     const list = result.rentals
@@ -165,8 +182,8 @@ export default function NewBooking() {
                 <input type="date" min={isoToday()} value={form.start_date} onChange={(e) => set('start_date', e.target.value)} required /></label>
               <label className="field"><span>Return date</span>
                 <input type="date" min={form.start_date} value={form.due_date} onChange={(e) => set('due_date', e.target.value)} required /></label>
-              <label className="field"><span>Discount %</span>
-                <input type="number" min={0} max={50} value={form.discount_pct} onChange={(e) => set('discount_pct', e.target.value)} /></label>
+              <label className="field"><span>Cars needed</span>
+                <input type="number" min={1} max={MAX_CARS} value={carsNeeded} onChange={(e) => changeCarsNeeded(e.target.value)} /></label>
               <label className="field"><span>Branch</span>
                 <select value={form.branch_id} onChange={(e) => set('branch_id', e.target.value)}>
                   <option value="">Any branch</option>
@@ -177,7 +194,9 @@ export default function NewBooking() {
                   <option value="">Any category</option>
                   {(categories.data || []).map((c) => <option key={c.category_id} value={c.category_id}>{c.name}</option>)}
                 </select></label>
-              <label className="field"><span>Notes</span>
+              <label className="field"><span>Discount %</span>
+                <input type="number" min={0} max={50} value={form.discount_pct} onChange={(e) => set('discount_pct', e.target.value)} /></label>
+              <label className="field full"><span>Notes</span>
                 <input maxLength={500} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} /></label>
               <div className="full"><button className="btn btn-primary" disabled={searching}><Search size={16} /> {searching ? 'Checking...' : 'Find available cars'}</button></div>
             </form>
@@ -189,12 +208,14 @@ export default function NewBooking() {
       {(cars || searching) && (
         <section className="card">
           <div className="card-head">
-            <h3>3. Choose one or more cars</h3>
-            {cars && <span className="muted small">{cars.length} car(s) free from {date(form.start_date)} to {date(form.due_date)} - click to select, up to {MAX_CARS}</span>}
+            <h3>3. Choose {carsNeeded === 1 ? 'a car' : `${carsNeeded} cars`}</h3>
+            {cars && <span className="muted small">{cars.length} car(s) free from {date(form.start_date)} to {date(form.due_date)} - click a car to select it</span>}
           </div>
           <ErrorBox error={error} />
           {searching && <Loading text="Checking availability in Oracle (fn_is_car_available)..." />}
           {cars && cars.length === 0 && <p className="muted">No car is free for these dates. Try other dates or another branch.</p>}
+          {cars && cars.length > 0 && cars.length < carsNeeded && (
+            <p className="text-red small">Only {cars.length} car(s) are free for these dates but {carsNeeded} are needed. Try other dates or "Any branch".</p>)}
           {cars && cars.length > 0 && (
             <div className="car-grid">
               {cars.map((c) => (
@@ -214,7 +235,7 @@ export default function NewBooking() {
           {selected.length > 0 && (
             <div className="confirm-bar">
               <div className="confirm-info">
-                <div><strong>{selected.length} car(s)</strong> for {customer ? <strong>{customer.full_name}</strong> : <span className="text-red">select a customer above</span>}
+                <div><strong>{selected.length} of {carsNeeded} car(s) selected</strong> for {customer ? <strong>{customer.full_name}</strong> : <span className="text-red">select a customer above</span>}
                   {' '}- {date(form.start_date)} to {date(form.due_date)}</div>
                 <div className="chips">
                   {selected.map((c) => (
@@ -224,19 +245,24 @@ export default function NewBooking() {
                 </div>
                 <div className="muted small">Estimated total {money(estTotal)} - deposits {money(estDeposit)}</div>
               </div>
-              <button className="btn btn-primary" disabled={!customer || busy} onClick={book}>
-                <CalendarCheck size={16} /> {busy ? 'Booking...' : selected.length > 1 ? `Confirm ${selected.length} bookings` : 'Confirm booking'}
+              <button className="btn btn-primary" disabled={!customer || busy || missing > 0} onClick={book}
+                      title={missing > 0 ? `Select ${missing} more car(s)` : undefined}>
+                <CalendarCheck size={16} /> {busy ? 'Booking...' : missing > 0 ? `Select ${missing} more car(s)`
+                  : selected.length > 1 ? `Confirm ${selected.length} bookings` : 'Confirm booking'}
               </button>
             </div>
           )}
         </section>
       )}
-      {addingCustomer && <FormModal wide title="Add customer" fields={customerFields} onClose={() => setAddingCustomer(false)}
-        onSubmit={async (v) => {
+      {addingCustomer && <FormModal wide title="Add customer" fields={bookingCustomerFields} onClose={() => setAddingCustomer(false)}
+        onSubmit={async ({ cars_needed, ...v }) => {
           const c = await api('/api/customers', { method: 'POST', body: v })
           await customers.reload()
           setCustomerId(String(c.customer_id))
-          toast('Customer added')
+          setCustQuery('')
+          changeCarsNeeded(cars_needed)
+          toast(`Customer ${c.full_name || v.first_name} added - choose ${cars_needed || 1} car(s) below`)
+          search() // show the free cars for the chosen dates right away
         }} />}
     </>
   )

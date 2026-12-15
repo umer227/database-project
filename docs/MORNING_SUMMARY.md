@@ -19,6 +19,8 @@
 
 * **Several cars per customer:** New booking lets you tick up to 5 cars for one customer and the same
   dates; they are booked in one Oracle transaction (`POST /api/rentals/multi`).
+  "Add customer" on that page also asks *Cars needed at the same time* (1-5); after saving, the new
+  customer is selected, free cars are listed and Confirm stays disabled until that many cars are picked.
 * **Invoices:** view `V_INVOICE` + printable invoice page (Print / Save as PDF), opened right after a
   payment and reachable from Bookings, Payments and the booking details.
 * **Debit card / credit card** payment methods (`CK_PAYMENT_METHOD`); old `CARD` rows became `DEBIT_CARD`.
